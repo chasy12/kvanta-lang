@@ -96,6 +96,8 @@ pub struct Execution {
     pub expanded_arrays: Arc<Mutex<LinkedList<Expression>>>,
     /// Stack used by the running code. Each event handler has its own.
     pub stack: Arc<StackUse>,
+    /// Last pointer position over the canvas, in canvas units.
+    pub mouse_position: Arc<Mutex<(i32, i32)>>,
 }
 
 #[derive(Debug)]
@@ -392,6 +394,7 @@ impl Execution {
             random_color: Arc::clone(&self.random_color),
             expanded_arrays: Arc::clone(&self.expanded_arrays),
             stack: Arc::clone(&self.stack),
+            mouse_position: Arc::clone(&self.mouse_position),
         }
     }
 
@@ -694,6 +697,8 @@ impl Execution {
                 let num = expect_arg!("decimal", vals, 0, Int(v) => *v);
                 Ok(Some(flt(num as f32, coords)))
             },
+            "mouseX" => Ok(Some(int(self.mouse_position.lock().unwrap().0, coords))),
+            "mouseY" => Ok(Some(int(self.mouse_position.lock().unwrap().1, coords))),
             "random" => {
                 let mut lower_bound = expect_arg!("random", vals, 0, Int(v) => *v);
                 let mut upper_bound = expect_arg!("random", vals, 1, Int(v) => *v);
@@ -810,11 +815,11 @@ impl Execution {
         Ok(())
     }
 
-    pub async fn execute_mouse(&mut self, x: i32, y: i32) -> Result<(), Error> {
+    pub async fn execute_mouse(&mut self, handler: &str, x: i32, y: i32) -> Result<(), Error> {
         // Handler calls can be pending at the same time; each one is its own call chain.
         self.stack = Arc::new(StackUse::default());
-        if self.functions.contains_key("mouse") {
-            self.call_function("mouse", vec![int(x, (0,0,0,0)), int(y, (0,0,0,0))], (0,0,0,0)).await?;
+        if self.functions.contains_key(handler) {
+            self.call_function(handler, vec![int(x, (0,0,0,0)), int(y, (0,0,0,0))], (0,0,0,0)).await?;
         }
         Ok(())
     }

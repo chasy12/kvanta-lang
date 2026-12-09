@@ -136,6 +136,7 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid var(--focus); ou
 .canvas {
   display: block; width: auto; height: auto; max-width: 100%; max-height: 100%;
   aspect-ratio: 1; background: var(--canvas-bg); border: 1px solid var(--line); border-radius: 3px;
+  touch-action: none; /* finger drags reach mouseDrag instead of scrolling the page */
 }
 
 .console {

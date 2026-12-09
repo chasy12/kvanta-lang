@@ -87,6 +87,8 @@ const CALLS: Completion[] = [
   call("sqrt", "sqrt(${x})"),
   call("decimal", "decimal(${x})"),
   call("random", "random(${1}, ${10})"),
+  call("mouseX", "mouseX()"),
+  call("mouseY", "mouseY()"),
   call("animate", "animate()"),
   call("frame", "frame()"),
   call("clear", "clear()"),
@@ -113,6 +115,10 @@ const BLOCKS: Completion[] = [
   block("func main", "func main() {\n    ${}\n}"),
   block("func result", "func ${f}(${int a}) -> ${int} {\n    return ${};\n}"),
   block("func mouse", "func mouse(int x, int y) {\n    ${}\n}"),
+  block("func mouseDrag", "func mouseDrag(int x, int y) {\n    ${circle(x, y, 10);}\n}"),
+  block("func mouseMove", "func mouseMove(int x, int y) {\n    ${}\n}"),
+  block("func mouseDown", "func mouseDown(int x, int y) {\n    ${}\n}"),
+  block("func mouseUp", "func mouseUp(int x, int y) {\n    ${}\n}"),
   block("func keyboard", "func keyboard(int key) {\n    if (key == Key::${Space}) {\n        ${}\n    }\n}"),
   block("global", "global {\n    ${int score = 0;}\n}", 1),
   block("animation", "animate();\nsetFps(${30});\nwhile (true) {\n    clear();\n    ${}\n    frame();\n}"),
@@ -142,6 +148,10 @@ const HINTS: Record<string, [string, string]> = {
   "func main": ["start", "початок"],
   "func result": ["with result", "з результатом"],
   "func mouse": ["on click", "клік мишею"],
+  "func mouseDrag": ["on drag", "перетягування мишею"],
+  "func mouseMove": ["on move", "рух миші"],
+  "func mouseDown": ["on press", "натиснути мишу"],
+  "func mouseUp": ["on release", "відпустити мишу"],
   "func keyboard": ["on key", "натискання клавіші"],
   "global": ["shared", "спільні змінні"],
   "animation": ["animation", "анімація"],
@@ -167,6 +177,8 @@ const HINTS: Record<string, [string, string]> = {
   "len": ["length", "довжина"],
   "rgb": ["own color", "свій колір"],
   "random": ["random", "випадкове"],
+  "mouseX": ["pointer x", "x миші"],
+  "mouseY": ["pointer y", "y миші"],
   "animate": ["animation", "анімація"],
   "frame": ["next frame", "наступний кадр"],
   "clear": ["clear", "очистити"],
@@ -184,7 +196,7 @@ const TYPE_WORDS = "int|float|bool|string|color"
 const DECLARATION = new RegExp(`\\b(?:${TYPE_WORDS})\\s+([A-Za-z_]\\w*)|\\barray<[^>]*>\\s+([A-Za-z_]\\w*)|\\bfor\\s+([A-Za-z_]\\w*)\\s+in\\b`, "g")
 const FUNCTION = /\bfunc\s+([A-Za-z_]\w*)\s*\(/g
 const PARAMETER = new RegExp(`(?:\\(|,)\\s*(?:${TYPE_WORDS}|array<[^>]*>)\\s+([A-Za-z_]\\w*)`, "g")
-const RESERVED = new Set(["main", "mouse", "keyboard"])
+const RESERVED = new Set(["main", "mouse", "mouseDrag", "mouseMove", "mouseDown", "mouseUp", "keyboard"])
 
 /** Names the child already declared, so they can be completed instead of retyped. */
 export function declaredNames(source: string): Completion[] {

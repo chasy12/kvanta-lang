@@ -61,6 +61,7 @@ import { createConsoleInput } from "./console-input.js";
 import { createConsoleLayout } from "./console-layout.js";
 import { createConsole, formatDuration } from "./console-panel.js";
 import { t, translateError, getLanguage, setLanguage, onLanguageChange, applyTranslations } from "./i18n.js";
+import { attachCanvasPointer } from "./canvas-pointer.js";
 
 // WASM glue (wasm-pack output); adjust crate name/path
 import initWasm, { Compiler } from "../quanta-lang/pkg/quanta_lang.js";
@@ -532,16 +533,6 @@ async function executeKey(key) {
   let res = runtime.execute_key(key);
 }
 
-/**
- * Forward canvas-relative coordinates to the running program's `mouse` handler.
- *
- * @param {number} x - X position in logical canvas units (0–1000).
- * @param {number} y - Y position in logical canvas units (0–1000).
- */
-async function executeMouse(x, y) {
-  let res = runtime.execute_mouse(x, y);
-}
-
 // window.addEventListener('keydown', (e) => {
 //   if (!runtime || !runtime.execute_key) return;
 
@@ -821,26 +812,7 @@ window.addEventListener('mouseup', () => {
   document.body.style.cursor = '';
 });
 
-/**
- * Forward canvas click coordinates (normalised to 0–1000 logical units)
- * to the running program's `mouse` handler.
- */
-document.getElementById("canvas").addEventListener('click', (e) => {
-  if (!runtime) return;
-
-  const rect = canvas.getBoundingClientRect();
-  const x = (e.clientX - rect.left) / rect.width * 1000;
-  const y = (e.clientY - rect.top) /rect.height * 1000;
-
-  try {
-    const dpr = window.devicePixelRatio || 1;
-
-  // Match canvas internal size to actual visible size * device pixel ratio
-    executeMouse(x, y);
-  } catch (err) {
-    console.warn('Mouse runtime error:', err);
-  }
-});
+attachCanvasPointer(canvas, () => runtime);
 
 // ---------------------------------------------------------------------------
 // File I/O

@@ -272,6 +272,7 @@ floor(x)          // round down
 sqrt(x)           // square root
 decimal(x)        // cast int to float  (5 / 2 == 2, decimal(5) / 2 == 2.5)
 random(a, b)      // random int in [a, b]
+mouseX(), mouseY() // pointer position on the canvas (int, 0 until it arrives)
 ```
 
 `abs()` takes one numeric argument. For the minimum integer, `-2147483648`,
@@ -368,10 +369,33 @@ func mouse(int x, int y) {
     // called on canvas click at position (x, y)
 }
 
+func mouseDrag(int x, int y) {
+    // called while the button is held and the pointer moves over the canvas,
+    // at points no more than 5 units apart, so a brush draws a solid stroke
+}
+
+func mouseMove(int x, int y) {
+    // called when the pointer moves over the canvas, button held or not
+}
+
+func mouseDown(int x, int y) { }   // button pressed on the canvas
+func mouseUp(int x, int y) { }     // button released on the canvas
+
 func keyboard(int key) {
     // called on keypress when canvas is focused
     if (key == Key::Space) { ... }
     if (key == Key::A) { ... }    // 'A' key, etc.
+}
+```
+
+All mouse handlers are optional and receive canvas units (0 to 1000, origin top
+left). `mouseX()` and `mouseY()` return the pointer's last position over the
+canvas as `int` from anywhere: `main`, an `animate()` loop or another handler.
+Before the pointer has been over the canvas they return 0.
+
+```
+func mouseDrag(int x, int y) {
+    circle(x, y, 10);              // paint by dragging
 }
 ```
 
