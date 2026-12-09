@@ -5,6 +5,9 @@ use BaseType::*;
 use TypeName::*;
 use crate::utils::text::{option_type, SETTERS};
 
+/// Handlers the page calls with the pointer position in canvas units.
+pub const MOUSE_HANDLERS: [&str; 5] = ["mouse", "mouseDrag", "mouseMove", "mouseDown", "mouseUp"];
+
 #[derive(Debug, Clone)]
 pub struct Scope {
     variables: HashMap<String, (Type, Expression)>,
@@ -267,6 +270,8 @@ pub fn create_program(ast: AstProgram) -> Program {
             (String::from("value"), float_type())
         ], Some(float_type()))),
         (String::from("random"), (vec![(String::from("lower_bound"), int_type()), (String::from("upper_bound"), int_type())], Some(int_type()))),
+        (String::from("mouseX"), (vec![], Some(int_type()))),
+        (String::from("mouseY"), (vec![], Some(int_type()))),
         (String::from("rgb"), (vec![
             (String::from("red"), int_type()),
             (String::from("green"), int_type()),
@@ -282,7 +287,7 @@ pub fn create_program(ast: AstProgram) -> Program {
         (String::from("output"), (vec![], None)),
     ]), keywords: HashSet::from(["circle", "line", "rectangle", 
                     "setLineColor", "setFigureColor", "setLineWidth", "polygon", "arc", "sleep", "animate", "frame", "setFps", "clear", "rgb",
-                    "round", "decimal", "ceil", "floor", "abs", "sqrt", "random", "print", "read", "input", "output", "readInt", "readFloat", "readBool", "readString",
+                    "round", "decimal", "ceil", "floor", "abs", "sqrt", "random", "mouseX", "mouseY", "print", "read", "input", "output", "readInt", "readFloat", "readBool", "readString",
                     "for", "while", "global", "func", "if", "else", "break", "continue", "len",
                     "int", "bool", "color", "float", "string", "array", "Color", "true", "false"
     ].map(|x| String::from(x)))};
@@ -376,9 +381,10 @@ impl Program {
             if function.args.len() != 1 { errors.push(Error::type_er(format!("Special function 'keyboard' has to have exactly 1 argument"), function.header)); }
             else if function.args[0].1.type_name != Primitive(Int) { errors.push(Error::type_er(format!("Special function 'keyboard' has to receive an integer, but got {}", function.args[0].1), function.header)); }
         }
-        if function.name == "mouse" {
-            if function.args.len() != 2 { errors.push(Error::type_er(format!("Special function 'mouse' has to have exactly 2 arguments"), function.header)); }
-            else if function.args.iter().any(|(_, typ)| typ.type_name != Primitive(Int)) { errors.push(Error::type_er(format!("Special function 'mouse' has to receive two integers, but got {} and {}", function.args[0].1, function.args[1].1), function.header)); }
+        if MOUSE_HANDLERS.contains(&function.name.as_str()) {
+            let name = &function.name;
+            if function.args.len() != 2 { errors.push(Error::type_er(format!("Special function '{}' has to have exactly 2 arguments", name), function.header)); }
+            else if function.args.iter().any(|(_, typ)| typ.type_name != Primitive(Int)) { errors.push(Error::type_er(format!("Special function '{}' has to receive two integers, but got {} and {}", name, function.args[0].1, function.args[1].1), function.header)); }
         }
     }
 
@@ -792,13 +798,13 @@ impl Program {
                             return Err(Error::type_er(format!("Special function 'keyboard' has to receive an integer, but got {}", func.args.get(0).unwrap().clone().1.to_string()), func.header));
                         }
                     }
-                    if &func.name == "mouse" {
+                    if MOUSE_HANDLERS.contains(&func.name.as_str()) {
                         if func.args.len() != 2 {
-                            return Err(Error::type_er(format!("Special function 'mouse' has to have exactly 2 arguments"), func.header));
+                            return Err(Error::type_er(format!("Special function '{}' has to have exactly 2 arguments", func.name), func.header));
                         }
                         if func.args.get(0).unwrap().clone().1.type_name != TypeName::Primitive(BaseType::Int)
                          || func.args.get(1).unwrap().clone().1.type_name != TypeName::Primitive(BaseType::Int) {
-                            return Err(Error::type_er(format!("Special function 'mouse' has to receive two integers, but got {} and {}", func.args.get(0).unwrap().clone().1.to_string(), func.args.get(1).unwrap().clone().1.to_string()), func.header));
+                            return Err(Error::type_er(format!("Special function '{}' has to receive two integers, but got {} and {}", func.name, func.args.get(0).unwrap().clone().1.to_string(), func.args.get(1).unwrap().clone().1.to_string()), func.header));
                         }
                     }
                     self.function_defs.insert(func.name.clone(), (func.args.clone(), func.return_type.clone()));

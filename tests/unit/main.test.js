@@ -25,6 +25,8 @@ const mockRuntime = vi.hoisted(() => ({
   stop: vi.fn(),
   execute_key: vi.fn(),
   execute_mouse: vi.fn(),
+  execute_mouse_event: vi.fn(),
+  set_mouse_position: vi.fn(),
   set_error_handler: vi.fn(),
   set_input_handler: vi.fn(),
   get_runtime_error: vi.fn(() => ({ error_code: 0 })),

@@ -2,7 +2,7 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::{future_to_promise, spawn_local};
 use quanta_parser::{ast::{keys::key_to_number, AstProgram, AstStatement, Expression}, error::Error};
 
-use crate::{execution::{pack_color, Execution, Scope, StackUse}, program::Program, utils::{canvas::Canvas, message::RuntimeError, scheduler::Scheduler, input::Input}};
+use crate::{execution::{pack_color, Execution, Scope, StackUse}, program::{Program, MOUSE_HANDLERS}, utils::{canvas::Canvas, message::RuntimeError, scheduler::Scheduler, input::Input}};
 
 use std::{collections::HashMap, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}};
 use crate::utils::text::TextStyle;
@@ -12,7 +12,9 @@ use crate::utils::text::TextStyle;
 pub struct Runtime {
     main_execution: Execution,
     key_execution: Option<Execution>,
-    mouse_execution: Option<Execution>,
+    /// One execution per mouse handler the program defines, keyed by name.
+    mouse_executions: Arc<HashMap<String, Execution>>,
+    mouse_position: Arc<Mutex<(i32, i32)>>,
     canvas: Canvas,
     scheduler: Scheduler,
     input: Input,
@@ -102,17 +104,29 @@ impl Runtime {
         }
     }
 
-    pub fn execute_mouse(&self, x: i32, y:i32) {
+    /// Runs the `mouse` (click) handler.
+    pub fn execute_mouse(&self, x: i32, y: i32) {
+        self.execute_mouse_event("mouse".into(), x, y);
+    }
+
+    /// Runs one of `mouse`, `mouseDrag`, `mouseMove`, `mouseDown` or `mouseUp`
+    /// if the program defines it.
+    pub fn execute_mouse_event(&self, handler: String, x: i32, y: i32) {
         if !self.initialized.load(Ordering::SeqCst) || self.scheduler.is_cancelled() {
             return;
         }
-        if let Some(exec) = self.mouse_execution.clone() {
+        if let Some(exec) = self.mouse_executions.get(&handler).cloned() {
             let error_handler = Arc::clone(&self.error_handler);
             spawn_local(async move {
-                let result = exec.clone().execute_mouse(x, y).await;
+                let result = exec.clone().execute_mouse(&handler, x, y).await;
                 Self::finish_handler(&exec, result, &error_handler);
             })
         }
+    }
+
+    /// Records where the pointer is, for `mouseX()` and `mouseY()`.
+    pub fn set_mouse_position(&self, x: i32, y: i32) {
+        *self.mouse_position.lock().unwrap() = (x, y);
     }
 
     pub fn get_runtime_error(&self) -> RuntimeError {
@@ -172,6 +186,7 @@ impl Runtime {
             random_color: Arc::new(Mutex::new(0)),
             expanded_arrays: Arc::new(Mutex::new(prog.expanded_arrays.clone())),
             stack: Arc::new(StackUse::default()),
+            mouse_position: Arc::new(Mutex::new((0, 0))),
         };
 
         let keyboard_exec = if exec.functions.contains_key("keyboard") {
@@ -183,19 +198,22 @@ impl Runtime {
             None 
         };
 
-        let mouse_exec = if exec.functions.contains_key("mouse") { 
-            let mut c = exec.clone();
-            c.scope = Arc::new(Mutex::new(Scope { variables: HashMap::new(), outer_scope: None }));
-            c.stack = Arc::new(StackUse::default());
-            Some(c)
-        } else { 
-            None 
-        };
+        let mouse_executions = MOUSE_HANDLERS.iter()
+            .filter(|name| exec.functions.contains_key(**name))
+            .map(|name| {
+                let mut c = exec.clone();
+                c.scope = Arc::new(Mutex::new(Scope { variables: HashMap::new(), outer_scope: None }));
+                c.stack = Arc::new(StackUse::default());
+                (name.to_string(), c)
+            })
+            .collect();
+        let mouse_position = Arc::clone(&exec.mouse_position);
 
         Runtime { 
             main_execution: exec, 
             key_execution: keyboard_exec,
-            mouse_execution: mouse_exec,
+            mouse_executions: Arc::new(mouse_executions),
+            mouse_position,
             canvas,
             scheduler,
             input,
